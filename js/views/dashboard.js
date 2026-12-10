@@ -2,14 +2,15 @@
 // views/dashboard.js — tela Início
 // Responsabilidade: juntar os dados de todos os módulos num resumo:
 // gastos do mês (com comparação), parcelas pendentes, próximos
-// compromissos, gráficos, últimos lançamentos e avisos.
+// rotina de hoje, gráficos, últimos lançamentos e avisos.
 // ==========================================================
 
 import { getMonthSummary, getCategoryTotals, getMonthlyTotals, listRecentExpenses } from '../expenses.js';
 import { getInstallmentsSummary } from '../installments.js';
-import { listUpcomingEvents, getActiveReminders } from '../calendar.js';
 import { backupIsDue } from '../backup.js';
+import { getDay } from '../routines.js';
 import {
+  hojeISO,
   centavosParaReais,
   formatarCompacto,
   formatarDataCurta,
@@ -17,7 +18,7 @@ import {
   nomeMesLongo,
   nomeMesCurto,
 } from '../utils.js';
-import { el, limpar, tratarErro } from '../ui.js';
+import { el, limpar } from '../ui.js';
 import { irParaTela } from '../nav.js';
 import { criarItemDespesa } from './gastos.js';
 
@@ -26,7 +27,6 @@ const $ = (id) => document.getElementById(id);
 let sequencia = 0;
 let sequenciaAvisos = 0;
 let ultimaAssinaturaAvisos = null; // evita redesenhar os banners sem mudança
-const dispensados = new Set(); // lembretes que o usuário fechou nesta sessão
 
 function textoComparacao(atual, anterior, nomeMesAnterior) {
   if (anterior === 0) return { texto: '', classe: '' };
@@ -91,15 +91,26 @@ export async function renderDashboard() {
   const minha = ++sequencia;
   const mes = mesAtualISO();
 
-  const [resumo, categorias, mensais, recentes, parcelas, proximos] = await Promise.all([
+  const [resumo, categorias, mensais, recentes, parcelas, diaRotina] = await Promise.all([
     getMonthSummary(mes),
     getCategoryTotals(mes),
     getMonthlyTotals(mes, 6),
     listRecentExpenses(5),
     getInstallmentsSummary(),
-    listUpcomingEvents({ dias: 7 }),
+    getDay(hojeISO()),
   ]);
   if (minha !== sequencia) return;
+
+  // ----- rotina de hoje -----
+  const pctRotina = diaRotina.total === 0 ? 0 : Math.round((diaRotina.doneCount * 100) / diaRotina.total);
+  $('rotina-resumo').textContent = `${diaRotina.doneCount} de ${diaRotina.total}`;
+  $('rotina-resumo-barra').style.width = `${pctRotina}%`;
+  $('rotina-resumo-nota').textContent =
+    diaRotina.total === 0
+      ? 'Nenhuma tarefa para hoje'
+      : diaRotina.doneCount === diaRotina.total
+        ? 'Tudo feito hoje!'
+        : `Faltam ${diaRotina.total - diaRotina.doneCount}`;
 
   // ----- cartão principal -----
   $('mes-atual').textContent = nomeMesLongo(mes);
@@ -126,12 +137,6 @@ export async function renderDashboard() {
     $('nota-prestacoes').textContent = 'Nenhuma parcela em aberto';
   }
 
-  // ----- compromissos -----
-  $('qtd-compromissos').textContent = String(proximos.length);
-  $('nota-compromissos').textContent = proximos[0]
-    ? `Próximo: ${proximos[0].title} · ${formatarDataCurta(proximos[0].date)} ${proximos[0].time}`
-    : 'Nada nos próximos 7 dias';
-
   // ----- gráficos e lista -----
   graficoCategorias(categorias);
   graficoMeses(mensais);
@@ -147,42 +152,19 @@ export async function renderDashboard() {
   await renderAvisos();
 }
 
-/** Banners do topo do Início: lembretes ativos e lembrete de backup. */
+/** Banner do topo do Início: lembrete de backup. */
 export async function renderAvisos() {
   const minha = ++sequenciaAvisos;
-  const [lembretes, backupPendente] = await Promise.all([getActiveReminders(), backupIsDue()]);
+  const backupPendente = await backupIsDue();
   if (minha !== sequenciaAvisos) return;
 
-  const chaveDe = (e) => `${e.id}|${e.date}|${e.time}|${e.reminder}|${e.title}`;
-  const visiveis = lembretes.filter((e) => !dispensados.has(chaveDe(e)));
-
-  // Sem mudança em relação ao que já está na tela? Não mexe (o vigia chama a cada 30 s).
-  const assinatura = JSON.stringify([visiveis.map(chaveDe), backupPendente]);
+  // Sem mudança em relação ao que já está na tela? Não mexe (chamado a cada 30 s).
+  const assinatura = String(backupPendente);
   if (assinatura === ultimaAssinaturaAvisos) return;
   ultimaAssinaturaAvisos = assinatura;
 
   const area = $('lembretes-area');
   limpar(area);
-
-  for (const e of visiveis) {
-    const chave = chaveDe(e);
-    area.append(
-      el(
-        'div',
-        { class: 'aviso aviso--lembrete', role: 'status' },
-        el('div', {}, el('strong', { text: `🔔 ${e.title}` }), el('small', { text: `${formatarDataCurta(e.date)} às ${e.time}` })),
-        el('button', {
-          type: 'button',
-          class: 'btn-mini',
-          text: 'OK',
-          onclick: () => {
-            dispensados.add(chave);
-            renderAvisos().catch(tratarErro);
-          },
-        })
-      )
-    );
-  }
 
   if (backupPendente) {
     area.append(

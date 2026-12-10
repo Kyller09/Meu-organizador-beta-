@@ -14,7 +14,8 @@
 //     "exportedAt": "2026-11-06T22:10:00.000Z",
 //     "data": {
 //       "expenses": [...], "installmentPlans": [...],
-//       "installments": [...], "events": [...]
+//       "installments": [...],
+//       "routines": [...], "routineChecks": [...]   (backupVersion 2)
 //     }
 //   }
 //
@@ -26,10 +27,12 @@
 import { STORES, awaitRequest, withTransaction, countRecords } from './database.js';
 import { CATEGORIES, validateExpenseFields } from './expenses.js';
 import { validatePlanFields, validateInstallmentRecord } from './installments.js';
-import { validateEventFields } from './calendar.js';
+import { validateRoutineRecord, validateCheckRecord } from './routines.js';
 
 export const BACKUP_APP_ID = 'meu-organizador';
-export const BACKUP_VERSION = 1;
+// Versão do FORMATO do arquivo. 1 = sem rotina; 2 = com rotina.
+// O app lê as duas (um backup v1 simplesmente não traz tarefas de rotina).
+export const BACKUP_VERSION = 2;
 
 /** Tamanho máximo aceito para um arquivo de backup (20 MB). */
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -43,13 +46,13 @@ const DIAS_PARA_LEMBRAR = 30;
 
 /** Lê todas as stores (numa só transação) e devolve o objeto do backup. */
 export async function exportData() {
-  const nomes = [STORES.EXPENSES, STORES.PLANS, STORES.INSTALLMENTS, STORES.EVENTS];
+  const nomes = [STORES.EXPENSES, STORES.PLANS, STORES.INSTALLMENTS, STORES.ROUTINES, STORES.ROUTINE_CHECKS];
 
   const data = await withTransaction(nomes, 'readonly', async (stores) => {
-    const [expenses, installmentPlans, installments, events] = await Promise.all(
+    const [expenses, installmentPlans, installments, routines, routineChecks] = await Promise.all(
       nomes.map((nome) => awaitRequest(stores[nome].getAll()))
     );
-    return { expenses, installmentPlans, installments, events };
+    return { expenses, installmentPlans, installments, routines, routineChecks };
   });
 
   return {
@@ -108,7 +111,8 @@ export function parseBackup(texto) {
   if (!dados || typeof dados !== 'object') {
     throw new Error('O backup não contém dados.');
   }
-  for (const nome of ['expenses', 'installmentPlans', 'installments', 'events']) {
+  // ('events' = compromissos de backups antigos: a Agenda foi removida, então é ignorado)
+  for (const nome of ['expenses', 'installmentPlans', 'installments']) {
     if (!Array.isArray(dados[nome])) {
       throw new Error(`O backup está incompleto: falta a lista "${nome}".`);
     }
@@ -159,10 +163,28 @@ export function parseBackup(texto) {
     return registro;
   });
 
-  // ----- compromissos -----
-  const eventos = limparLista('Compromisso', dados.events, (r) => {
-    const limpo = validateEventFields(r);
-    return { ...limpo, notified: r.notified === true, createdAt: textoOuAgora(r.createdAt) };
+  // ----- rotina (opcional: backups antigos não têm) -----
+  for (const nome of ['routines', 'routineChecks']) {
+    if (dados[nome] !== undefined && !Array.isArray(dados[nome])) {
+      throw new Error(`O backup está incompleto: a lista "${nome}" é inválida.`);
+    }
+  }
+  const rotinas = limparLista('Tarefa de rotina', dados.routines ?? [], (r) => ({
+    ...validateRoutineRecord(r),
+    createdAt: textoOuAgora(r.createdAt),
+  }));
+  const idsRotinas = new Set(rotinas.map((r) => r.id));
+  const chavesVistas = new Set();
+  const marcacoes = (dados.routineChecks ?? []).map((c, posicao) => {
+    try {
+      const limpa = validateCheckRecord(c);
+      if (!idsRotinas.has(limpa.routineId)) throw new Error('a tarefa desta marcação não existe no backup');
+      if (chavesVistas.has(limpa.key)) throw new Error('marcação repetida');
+      chavesVistas.add(limpa.key);
+      return limpa;
+    } catch (erro) {
+      throw new Error(`Marcação nº ${posicao + 1}: ${erro.message}`);
+    }
   });
 
   // Uma parcela só pode ter UMA despesa ligada (regra anti-duplicação)
@@ -204,13 +226,15 @@ export function parseBackup(texto) {
       expenses: despesas,
       installmentPlans: planos,
       installments: parcelas,
-      events: eventos,
+      routines: rotinas,
+      routineChecks: marcacoes,
     },
     counts: {
       expenses: despesas.length,
       installmentPlans: planos.length,
       installments: parcelas.length,
-      events: eventos.length,
+      routines: rotinas.length,
+      routineChecks: marcacoes.length,
     },
   };
 }
@@ -226,12 +250,21 @@ export function parseBackup(texto) {
  */
 export async function restoreBackup(backupConferido) {
   const { data, counts } = backupConferido;
-  const nomes = [STORES.EXPENSES, STORES.PLANS, STORES.INSTALLMENTS, STORES.EVENTS];
+  const nomes = [
+    STORES.EXPENSES,
+    STORES.PLANS,
+    STORES.INSTALLMENTS,
+    STORES.EVENTS, // só é esvaziada: compromissos antigos não existem mais
+    STORES.ROUTINES,
+    STORES.ROUTINE_CHECKS,
+  ];
   const porStore = {
     [STORES.EXPENSES]: data.expenses,
     [STORES.PLANS]: data.installmentPlans,
     [STORES.INSTALLMENTS]: data.installments,
-    [STORES.EVENTS]: data.events,
+    [STORES.EVENTS]: [],
+    [STORES.ROUTINES]: data.routines,
+    [STORES.ROUTINE_CHECKS]: data.routineChecks,
   };
 
   await withTransaction(nomes, 'readwrite', async (stores) => {
@@ -271,7 +304,7 @@ export function getLastBackupAt() {
 /** true se existem dados e o último backup é inexistente ou tem mais de 30 dias. */
 export async function backupIsDue(agora = Date.now()) {
   const contagens = await Promise.all(
-    [STORES.EXPENSES, STORES.PLANS, STORES.EVENTS].map((nome) => countRecords(nome))
+    [STORES.EXPENSES, STORES.PLANS, STORES.ROUTINES].map((nome) => countRecords(nome))
   );
   const temDados = contagens.some((n) => n > 0);
   if (!temDados) return false;

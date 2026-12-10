@@ -720,6 +720,180 @@ button {
   color: var(--verde);
 }
 
+/* ---------- ROTINA ---------- */
+.card__valor-grande--verde { color: var(--verde); }
+.card__valor-medio--azul   { color: var(--azul); }
+
+/* Cartão que é um botão inteiro (Início > Rotina de hoje) */
+.card--botao {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card--botao > span {
+  display: block;
+}
+
+.card--botao:active {
+  border-color: var(--azul);
+}
+
+.seletor-mes__centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.card--destaque .progresso {
+  margin-top: 8px;
+}
+
+.card--botao .progresso {
+  display: block;
+}
+
+/* Botão de marcar "feito" (caixinha + nome da tarefa) */
+.tarefa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 0;
+}
+
+.tarefa:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.tarefa__caixa {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--borda);
+  border-radius: 9px;
+  color: transparent;
+  font-weight: 700;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.tarefa[aria-checked="true"] .tarefa__caixa {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #0D111B;
+}
+
+.tarefa[aria-checked="true"] .item__titulo {
+  color: var(--texto-2);
+  text-decoration: line-through;
+}
+
+.item--pausado .item__titulo {
+  color: var(--texto-2);
+}
+
+/* Escolha dos dias da semana */
+.dias-semana {
+  border: none;
+  min-width: 0;
+}
+
+.dias-semana__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dia-opcao {
+  position: relative;
+}
+
+.dia-opcao input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.dia-opcao span {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 42px;
+  padding: 0 8px;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  font-size: 0.85rem;
+}
+
+.dia-opcao input:checked + span {
+  background: var(--azul);
+  border-color: var(--azul);
+  color: #0D111B;
+  font-weight: 700;
+}
+
+.dia-opcao input:focus-visible + span {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+/* Título do dia selecionado */
+.dia-titulo { margin: 22px 0 12px; font-size: 1.05rem; }
+
+/* Calendário do mês */
+.calendario__semana,
+.calendario__grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendario__semana { margin-bottom: 6px; text-align: center; color: var(--texto-2); font-size: 0.7rem; }
+.dia-cel {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 50px; padding: 4px 0;
+  background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; font-size: 0.9rem;
+}
+.dia-cel__fracao { font-size: 0.62rem; color: var(--texto-2); line-height: 1; }
+.dia-cel--vazio { visibility: hidden; border: none; }
+.dia-cel--none   { color: var(--texto-2); }
+.dia-cel--future { color: var(--texto-2); background: transparent; }
+.dia-cel--open   { border-color: var(--azul); }
+.dia-cel--done    { background: rgba(72, 214, 160, 0.2);  border-color: var(--verde); }
+.dia-cel--partial { background: rgba(246, 198, 106, 0.2); border-color: var(--amarelo); }
+.dia-cel--missed  { background: rgba(255, 122, 138, 0.18); border-color: var(--vermelho); }
+.dia-cel--hoje { font-weight: 700; color: var(--azul); }
+.dia-cel--selecionado { box-shadow: 0 0 0 2px var(--texto); }
+
+/* Legendas (calendário e gráfico) */
+.legenda { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; }
+.legenda li { display: flex; align-items: center; gap: 8px; }
+.legenda--linha { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 14px; color: var(--texto-2); font-size: 0.75rem; }
+.legenda__texto small { display: block; color: var(--texto-2); font-size: 0.75rem; }
+.ponto { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.ponto--verde { background: var(--verde); }
+.ponto--amarelo { background: var(--amarelo); }
+.ponto--vermelho { background: var(--vermelho); }
+
+/* Gráfico de rosca (só CSS: conic-gradient, definido pelo JS) */
+.grafico-rosca { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; }
+.rosca { display: grid; place-items: center; flex: none; width: 140px; height: 140px; border-radius: 50%; background: var(--superficie-2); }
+.rosca__miolo { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 50%; background: var(--superficie); }
+.rosca__miolo strong { font-size: 1.5rem; line-height: 1.1; }
+.rosca__miolo small { color: var(--texto-2); font-size: 0.7rem; }
+#rotina-grafico .card__nota { margin-top: 14px; text-align: center; }
+
 /* ---------- 12. MENU, TOASTS, DIÁLOGO E BLOQUEIO ---------- */
 .menu {
   position: fixed;          /* fica grudado no rodapé da tela */
@@ -888,3 +1062,22 @@ body.bloqueado .toasts {
     border-radius: 18px 18px 0 0;
   }
 }
+
+/* Seletor do tipo de gráfico da Rotina */
+.seletor-grafico { display: flex; gap: 6px; padding: 4px; margin-bottom: 16px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; }
+.seg { flex: 1; min-height: 40px; background: transparent; border: none; border-radius: 9px; color: var(--texto-2); font: inherit; font-size: 0.85rem; }
+.seg[aria-pressed="true"] { background: var(--superficie-2); color: var(--texto); font-weight: 600; }
+
+/* Pizza (círculo inteiro, sem furo) */
+.pizza { flex: none; width: 150px; height: 150px; border-radius: 50%; background: var(--superficie-2); }
+
+/* Gráficos em SVG (barras e linha) */
+.grafico-svg { display: block; width: 100%; height: auto; }
+.grafico-svg text { fill: var(--texto-2); font-size: 9px; }
+.grafico-svg .eixo { stroke: var(--borda); stroke-width: 1; }
+.svg-done    { fill: var(--verde); }
+.svg-partial { fill: var(--amarelo); }
+.svg-missed  { fill: var(--vermelho); }
+.svg-open    { fill: var(--azul); }
+.svg-linha   { fill: none; stroke: var(--azul); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.svg-ponto   { fill: var(--azul); }

@@ -10,7 +10,7 @@
 
   <!-- Cor da barra do navegador no celular (combina com o fundo do app) -->
   <meta name="theme-color" content="#0D111B" />
-  <meta name="description" content="Meu Organizador: gastos, parcelas e agenda, offline." />
+  <meta name="description" content="Meu Organizador: gastos, parcelas e rotina, offline." />
 
   <title>Meu Organizador</title>
 
@@ -44,7 +44,7 @@
     <!-- ---------- TELA: INÍCIO (Dashboard) ---------- -->
     <section class="tela tela--ativa" id="tela-inicio" aria-label="Início">
 
-      <!-- Avisos: lembretes de compromissos e lembrete de backup -->
+      <!-- Avisos: lembrete de backup -->
       <div id="lembretes-area"></div>
 
       <!-- Cartão principal: gastos do mês -->
@@ -55,20 +55,20 @@
         <p class="card__comparacao" id="comparacao-mes"></p>
       </article>
 
-      <!-- Cartões menores: prestações e compromissos -->
-      <div class="grade-2">
-        <article class="card">
-          <p class="card__rotulo">Prestações pendentes</p>
-          <p class="card__valor-medio card__valor-medio--amarelo" id="qtd-prestacoes">0</p>
-          <p class="card__nota" id="nota-prestacoes">Nenhuma parcela em aberto</p>
-        </article>
+      <!-- Parcelas pendentes -->
+      <article class="card">
+        <p class="card__rotulo">Prestações pendentes</p>
+        <p class="card__valor-medio card__valor-medio--amarelo" id="qtd-prestacoes">0</p>
+        <p class="card__nota" id="nota-prestacoes">Nenhuma parcela em aberto</p>
+      </article>
 
-        <article class="card">
-          <p class="card__rotulo">Compromissos (7 dias)</p>
-          <p class="card__valor-medio card__valor-medio--verde" id="qtd-compromissos">0</p>
-          <p class="card__nota" id="nota-compromissos">Nada agendado</p>
-        </article>
-      </div>
+      <!-- Rotina de hoje (toque para abrir a tela Rotina) -->
+      <button type="button" class="card card--botao" id="card-rotina" data-ir-para="rotina">
+        <span class="card__rotulo">Rotina de hoje</span>
+        <span class="card__valor-medio card__valor-medio--azul" id="rotina-resumo">0 de 0</span>
+        <span class="progresso"><span class="progresso__preenchimento" id="rotina-resumo-barra" style="width:0%"></span></span>
+        <span class="card__nota" id="rotina-resumo-nota">Nenhuma tarefa para hoje</span>
+      </button>
 
       <!-- Acesso rápido: data-ir-para = tela de destino; data-foco = campo que recebe o cursor -->
       <h2 class="secao-titulo">Acesso rápido</h2>
@@ -81,9 +81,9 @@
           <span class="atalho__icone">▤</span>
           <span>Nova parcela</span>
         </button>
-        <button class="atalho" data-ir-para="agenda" data-foco="evento-titulo" type="button">
-          <span class="atalho__icone">◷</span>
-          <span>Compromisso</span>
+        <button class="atalho" data-ir-para="rotina" data-foco="rotina-titulo" type="button">
+          <span class="atalho__icone">✓</span>
+          <span>Nova tarefa</span>
         </button>
       </div>
 
@@ -215,53 +215,84 @@
       <div id="lista-compras"></div>
     </section>
 
-    <!-- ---------- TELA: AGENDA ---------- -->
-    <section class="tela" id="tela-agenda" aria-label="Agenda">
-      <h2 class="tela__titulo">Agenda</h2>
+    <!-- ---------- TELA: ROTINA ---------- -->
+    <section class="tela" id="tela-rotina" aria-label="Rotina">
+      <h2 class="tela__titulo">Rotina</h2>
 
-      <form class="card form" id="form-evento" autocomplete="off" novalidate>
-        <h3 class="form__titulo" id="evento-form-titulo">Novo compromisso</h3>
-        <label class="campo">
-          <span>Título</span>
-          <input id="evento-titulo" type="text" maxlength="80" placeholder="Ex.: Consulta" />
-        </label>
-        <label class="campo">
-          <span>Descrição (opcional)</span>
-          <textarea id="evento-descricao" rows="2" maxlength="300"></textarea>
-        </label>
-        <div class="linha-2">
-          <label class="campo">
-            <span>Data</span>
-            <input id="evento-data" type="date" />
-          </label>
-          <label class="campo">
-            <span>Hora</span>
-            <input id="evento-hora" type="time" />
-          </label>
+      <!-- Calendário do mês: cada dia é colorido pelo cumprimento das tarefas -->
+      <article class="card calendario">
+        <div class="seletor-mes">
+          <button class="icone-btn" id="rotina-mes-anterior" type="button" aria-label="Mês anterior">‹</button>
+          <div class="seletor-mes__centro">
+            <strong id="rotina-mes-rotulo">--</strong>
+            <button class="btn-mini" id="rotina-hoje" type="button" hidden>Ir para hoje</button>
+          </div>
+          <button class="icone-btn" id="rotina-mes-proximo" type="button" aria-label="Próximo mês">›</button>
         </div>
+        <div class="calendario__semana" aria-hidden="true">
+          <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+        </div>
+        <div class="calendario__grade" id="rotina-calendario"></div>
+        <ul class="legenda legenda--linha" aria-label="Legenda do calendário">
+          <li><span class="ponto ponto--verde"></span>Tudo feito</li>
+          <li><span class="ponto ponto--amarelo"></span>Parcial</li>
+          <li><span class="ponto ponto--vermelho"></span>Nenhuma</li>
+        </ul>
+      </article>
+
+      <h3 class="dia-titulo" id="rotina-dia-rotulo">--</h3>
+      <article class="card card--destaque">
+        <p class="card__rotulo" id="rotina-progresso-rotulo">Progresso do dia</p>
+        <p class="card__valor-grande card__valor-grande--verde" id="rotina-progresso-valor">0 de 0</p>
+        <div class="progresso"><div class="progresso__preenchimento" id="rotina-progresso-barra" style="width:0%"></div></div>
+        <p class="card__nota" id="rotina-progresso-nota"></p>
+      </article>
+
+      <h3 class="secao-titulo">Tarefas do dia</h3>
+      <article class="card"><ul class="lista" id="lista-rotina-dia"></ul></article>
+
+      <h3 class="secao-titulo">Cumprimento do mês</h3>
+      <article class="card" id="rotina-grafico">
+        <div class="seletor-grafico" role="group" aria-label="Tipo de gráfico">
+          <button type="button" class="seg" data-acao="grafico-tipo" data-tipo="pizza" aria-pressed="true">Pizza</button>
+          <button type="button" class="seg" data-acao="grafico-tipo" data-tipo="barras" aria-pressed="false">Barras</button>
+          <button type="button" class="seg" data-acao="grafico-tipo" data-tipo="linha" aria-pressed="false">Linha</button>
+        </div>
+        <div id="rotina-grafico-area"></div>
+        <p class="card__nota" id="rotina-grafico-nota"></p>
+      </article>
+
+      <h3 class="secao-titulo" id="rotina-form-titulo">Nova tarefa</h3>
+      <form class="card form" id="form-rotina" autocomplete="off" novalidate>
         <label class="campo">
-          <span>Lembrete</span>
-          <select id="evento-lembrete"></select>
+          <span>Tarefa</span>
+          <input id="rotina-titulo" type="text" maxlength="80" placeholder="Ex.: Tomar água, Academia" />
         </label>
-        <p class="form__erro" id="evento-erro" role="alert" hidden></p>
+        <label class="campo">
+          <span>Repetição</span>
+          <select id="rotina-repeticao"></select>
+        </label>
+        <fieldset class="campo dias-semana" id="rotina-campo-dias" hidden>
+          <span>Dias da semana</span>
+          <div class="dias-semana__lista" id="rotina-dias"></div>
+        </fieldset>
+        <label class="campo" id="rotina-campo-data" hidden>
+          <span>Data</span>
+          <input id="rotina-data" type="date" />
+        </label>
+        <label class="campo">
+          <span>Horário (opcional)</span>
+          <input id="rotina-hora" type="time" />
+        </label>
+        <p class="form__erro" id="rotina-erro" role="alert" hidden></p>
         <div class="form__acoes">
-          <button class="btn btn--primario" type="submit" id="evento-salvar">Adicionar compromisso</button>
-          <button class="btn" type="button" id="evento-cancelar" hidden>Cancelar</button>
+          <button class="btn btn--primario" type="submit" id="rotina-salvar">Adicionar tarefa</button>
+          <button class="btn" type="button" id="rotina-cancelar" hidden>Cancelar</button>
         </div>
       </form>
 
-      <article class="card card--aviso" id="aviso-notificacoes">
-        <p class="card__nota" id="texto-notificacoes"></p>
-        <button class="btn" type="button" id="btn-notificacoes" hidden>Ativar notificações</button>
-      </article>
-
-      <h3 class="secao-titulo">Próximos compromissos</h3>
-      <div id="lista-proximos"></div>
-
-      <details class="card compra" id="bloco-passados">
-        <summary id="resumo-passados">Passados</summary>
-        <ul class="lista" id="lista-passados"></ul>
-      </details>
+      <h3 class="secao-titulo">Todas as tarefas</h3>
+      <article class="card"><ul class="lista" id="lista-rotina-todas"></ul></article>
     </section>
 
     <!-- ---------- TELA: AJUSTES ---------- -->
@@ -339,9 +370,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
       <span>Parcelas</span>
     </button>
-    <button class="menu__item" data-tela="agenda" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M9 3v4M15 3v4"/></svg>
-      <span>Agenda</span>
+    <button class="menu__item" data-tela="rotina" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>
+      <span>Rotina</span>
     </button>
   </nav>
 

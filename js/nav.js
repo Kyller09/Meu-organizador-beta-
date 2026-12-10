@@ -4,11 +4,11 @@
 // destacar o botão do menu correspondente. Não conhece os dados.
 // ==========================================================
 
-const TELAS = ['inicio', 'gastos', 'parcelas', 'agenda', 'ajustes'];
+const TELAS = ['inicio', 'gastos', 'parcelas', 'rotina', 'ajustes'];
 
 /**
  * Mostra a tela pedida.
- * @param {string} nome    - 'inicio', 'gastos', 'parcelas', 'agenda' ou 'ajustes'
+ * @param {string} nome    - 'inicio', 'gastos', 'parcelas', 'rotina' ou 'ajustes'
  * @param {string} [focoId] - id de um campo que deve receber o cursor
  */
 export function irParaTela(nome, focoId = null) {

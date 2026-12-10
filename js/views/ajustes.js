@@ -21,7 +21,7 @@ import {
 } from '../security.js';
 import { formatarData, montarISO } from '../utils.js';
 import { cancelarEdicaoGasto } from './gastos.js';
-import { cancelarEdicaoEvento } from './agenda.js';
+import { cancelarEdicaoRotina } from './rotina.js';
 import {
   mostrarErroForm,
   limparErroForm,
@@ -108,7 +108,7 @@ async function aoEscolherArquivo(evento) {
       mensagem:
         `Isto vai SUBSTITUIR todos os dados atuais por: ${c.expenses} gastos, ` +
         `${c.installmentPlans} compras parceladas (${c.installments} parcelas) e ` +
-        `${c.events} compromissos${origem}. Dica: exporte um backup dos dados atuais antes.`,
+        `${c.routines} tarefas de rotina${origem}. Dica: exporte um backup dos dados atuais antes.`,
       rotuloConfirmar: 'Substituir tudo',
       perigo: true,
     });
@@ -117,7 +117,7 @@ async function aoEscolherArquivo(evento) {
     await restoreBackup(backup);
     // Uma edição aberta apontaria para um id que agora é outro registro
     cancelarEdicaoGasto();
-    cancelarEdicaoEvento();
+    cancelarEdicaoRotina();
     avisarMudanca();
     mostrarToast('Backup restaurado.');
   } catch (e) {

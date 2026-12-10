@@ -17,7 +17,7 @@
 // em ARQUIVOS e AUMENTE a VERSAO. Isso renova o cache dos usuários.
 // ==========================================================
 
-const VERSAO = 'v1';
+const VERSAO = 'v4';
 const NOME_CACHE = `meu-organizador-${VERSAO}`;
 const TEMPO_LIMITE_REDE_MS = 4000;
 
@@ -34,13 +34,13 @@ const ARQUIVOS = [
   './js/database.js',
   './js/expenses.js',
   './js/installments.js',
-  './js/calendar.js',
+  './js/routines.js',
   './js/backup.js',
   './js/security.js',
   './js/views/dashboard.js',
   './js/views/gastos.js',
   './js/views/parcelas.js',
-  './js/views/agenda.js',
+  './js/views/rotina.js',
   './js/views/ajustes.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -124,16 +124,3 @@ function comLimiteDeTempo(promessa, ms) {
     );
   });
 }
-
-// Toque numa notificação de lembrete: traz o app para a frente (ou abre).
-self.addEventListener('notificationclick', (evento) => {
-  evento.notification.close();
-  evento.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
-      for (const janela of janelas) {
-        if ('focus' in janela) return janela.focus();
-      }
-      return self.clients.openWindow('./index.html');
-    })
-  );
-});

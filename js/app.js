@@ -1,7 +1,7 @@
 // ==========================================================
 // app.js — inicialização do Meu Organizador
 // Responsabilidade: "ligar" tudo. Aqui NÃO ficam regras de negócio
-// (isso está em expenses.js, installments.js, calendar.js...) nem
+// (isso está em expenses.js, installments.js, routines.js...) nem
 // desenho de telas (isso está em js/views/).
 //
 // Ordem de inicialização:
@@ -9,18 +9,17 @@
 //   2. liga navegação e formulários das telas
 //   3. espera o desbloqueio, se houver PIN
 //   4. desenha todas as telas com os dados do banco
-//   5. liga o vigia de lembretes da agenda
+//   5. liga o vigia que atualiza o app quando o dia vira
 // ==========================================================
 
 import { iniciarNavegacao } from './nav.js';
 import { iniciarSeguranca } from './security.js';
 import { aoMudarDados, tratarErro } from './ui.js';
-import { startReminderWatcher } from './calendar.js';
 import { capitalizar, hojeISO, formatarDataLonga } from './utils.js';
 import { iniciarGastos, renderGastos } from './views/gastos.js';
 import { iniciarParcelas, renderParcelas } from './views/parcelas.js';
-import { iniciarAgenda, renderAgenda } from './views/agenda.js';
 import { iniciarAjustes, renderAjustes } from './views/ajustes.js';
+import { iniciarRotina, renderRotina } from './views/rotina.js';
 import { renderDashboard, renderAvisos } from './views/dashboard.js';
 
 /** Registra o Service Worker. Falhar aqui não impede o app de funcionar. */
@@ -48,7 +47,7 @@ async function renderTudo() {
     renderDashboard(),
     renderGastos(),
     renderParcelas(),
-    renderAgenda(),
+    renderRotina(),
     renderAjustes(),
   ]);
   const falha = resultados.find((r) => r.status === 'rejected');
@@ -62,7 +61,7 @@ async function iniciar() {
   iniciarNavegacao();
   iniciarGastos();
   iniciarParcelas();
-  iniciarAgenda();
+  iniciarRotina();
   iniciarAjustes();
 
   // Toda tela que grava algo chama avisarMudanca(); aqui redesenhamos tudo.
@@ -79,19 +78,23 @@ async function iniciar() {
   await iniciarSeguranca(); // só segue depois do PIN correto (ou na hora, sem PIN)
   await renderTudo();
 
-  // Verifica lembretes agora e a cada 30 s. A cada verificação atualiza só os
-  // avisos e a Agenda (que não redesenham se nada mudou). Se o DIA virou com
-  // o app aberto, redesenha tudo (parcelas que venceram, data do cabeçalho).
+  // A cada 30 s confere se o DIA virou com o app aberto: se virou, redesenha tudo
+  // (parcelas que venceram, tarefas do novo dia, data do cabeçalho). Senão só
+  // atualiza os avisos (que não redesenham se nada mudou).
   let diaDesenhado = hojeISO();
-  startReminderWatcher(async () => {
-    if (hojeISO() !== diaDesenhado) {
-      diaDesenhado = hojeISO();
-      atualizarCabecalho();
-      await renderTudo();
-    } else {
-      await Promise.all([renderAvisos(), renderAgenda()]);
+  setInterval(async () => {
+    try {
+      if (hojeISO() !== diaDesenhado) {
+        diaDesenhado = hojeISO();
+        atualizarCabecalho();
+        await renderTudo();
+      } else {
+        await renderAvisos();
+      }
+    } catch (e) {
+      tratarErro(e);
     }
-  });
+  }, 30000);
 }
 
 // Outra aba antiga do app está segurando o banco e impede a atualização dele
